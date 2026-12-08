@@ -32,6 +32,7 @@
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
     "forceConsistentCasingInFileNames": true,
 
     /* Language and Environment */
@@ -72,8 +73,8 @@
     "./packages/**/*",
     "./scripts/**/*",
     "./.storybook/**/*",
-    "./webpack.config.js",
-    "./webpack*.js",
+    "./rspack*.ts",
+    "./tools/**/*.ts",
     "./package.json"
   ],
   "references": [

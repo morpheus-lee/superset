@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { Meta, StoryObj } from '@storybook/react-webpack5';
+import { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { TagsList, type TagsListProps } from 'src/components/TagsList';
 
 export default {

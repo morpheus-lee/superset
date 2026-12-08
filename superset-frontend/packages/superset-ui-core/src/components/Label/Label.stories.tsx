@@ -17,7 +17,7 @@
  * under the License.
  */
 import { action } from 'storybook/actions';
-import { Meta, StoryFn } from '@storybook/react-webpack5';
+import { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { LabelType } from './types';
 import { Label, DatasetTypeLabel, PublishedLabel } from '.';
 

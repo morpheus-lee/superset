@@ -47,19 +47,15 @@ jobs:
             --target superset-node-ci \
             .
 
-      # Same cache the PR-time bundle-size job restores (it doesn't save; this
-      # run is what writes it, on master, where every PR can read it) -- webpack's
-      # persistent filesystem cache turns a warm production build into ~20s
-      # instead of several minutes. See superset-frontend.yml for the
-      # matching restore step and why it's keyed this way.
-      - name: Restore webpack build cache
+      # Populate the production Rspack cache on master so PR builds can reuse it.
+      - name: Restore Rspack build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: superset-frontend/.temp_cache
           key: >-
-            webpack-prod-cache-${{ hashFiles('superset-frontend/package-lock.json',
+            rspack-prod-cache-${{ hashFiles('superset-frontend/package-lock.json',
             'superset-frontend/babel.config.js', 'superset-frontend/tsconfig.json',
-            'superset-frontend/webpack.config.js') }}
+            'superset-frontend/rspack.config.ts', 'superset-frontend/tools/rspackConfig.ts') }}
 
       # Only ever pull the last recorded data point off the cache, keyed by
       # run ID -- `restore-keys` prefix-matches the most recently created
@@ -73,15 +69,7 @@ jobs:
           restore-keys: |
             bundle-size-history-
 
-      # BUNDLE_ANALYZER rides along in the same build as BUNDLE_SIZE_STATS --
-      # they're independent env-gated additions in webpack.config.js (one
-      # sets `config.stats`, the other pushes plugins), so one production
-      # build produces both the numeric stats.json and the analyzer's
-      # report.html. Only report.html is mounted out, not
-      # BUNDLE_ANALYZER's sibling `statistics.html` sunburst -- that file is
-      # documented in webpack.config.js as routinely exceeding 100MB for
-      # this app (it's .gitignore'd for exactly that reason), too large to
-      # publish as a static site page.
+      # Generate the numeric metrics and the HTML report in the same build.
       - name: Build production bundle with stats and analyzer report
         run: |
           mkdir -p ${{ github.workspace }}/superset-frontend/bundle-stats

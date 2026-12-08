@@ -34,11 +34,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './MapLibre.css';
 
 // maplibre-gl 6's ESM-only build derives its worker URL from
-// `import.meta.url`, which our (non-ESM-output) webpack bundle rewrites to
+// `import.meta.url`, which our (non-ESM-output) Rspack bundle rewrites to
 // a build-time path that doesn't match maplibre's `^https?:` check, so
 // `WORKER_URL` silently resolves to `''` and no worker gets created. Point
 // it at output.copy emits alongside the rest of our static assets
-// (see webpack.config.js) instead, using the runtime-configurable public
+// (see rspack.config.ts) instead, using the runtime-configurable public
 // path so this also works behind a reverse-proxy / APPLICATION_ROOT
 // prefix. This must run before the first MapLibre map mounts.
 maplibregl.setWorkerUrl(`${__webpack_public_path__}maplibre-gl-worker.mjs`);

@@ -107,7 +107,7 @@ RUN --mount=type=cache,target=/root/.cache \
         echo "Skipping 'npm ci' in dev mode"; \
     fi
 
-# Runs the webpack build process
+# Runs the Rspack build process
 COPY superset-frontend /app/superset-frontend
 
 # oauth2CallbackScript.test.ts runs the actual inline script from this

@@ -48,11 +48,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Viewport } from './utils/fitViewport';
 
 // maplibre-gl 6's ESM-only build derives its worker URL from
-// `import.meta.url`, which our (non-ESM-output) webpack bundle rewrites to
+// `import.meta.url`, which our (non-ESM-output) Rspack bundle rewrites to
 // a build-time path that doesn't match maplibre's `^https?:` check, so
 // `WORKER_URL` silently resolves to `''` and vector tiles never load. Point
 // it at the copy CopyPlugin emits alongside the rest of our static assets
-// (see webpack.config.js), using the runtime-configurable public path so
+// (see rspack.config.ts), using the runtime-configurable public path so
 // this also works behind an APPLICATION_ROOT prefix. This must run before
 // the first MapLibre map mounts.
 maplibregl.setWorkerUrl(`${__webpack_public_path__}maplibre-gl-worker.mjs`);

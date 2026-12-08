@@ -73,7 +73,7 @@ Note that:
   [docker-compose.yml](https://github.com/apache/superset/blob/master/docker-compose.yml)
 - The local repository is mounted within the services, meaning updating
   the code on the host will be reflected in the docker images
-- Superset is served at `http://localhost:9000/` (the webpack dev server, with hot reloading), and also at `http://localhost:8088/` (Flask directly) or `http://localhost/` (the `nginx` reverse proxy on port `80`)
+- Superset is served at `http://localhost:9000/` (the Rspack dev server, with hot reloading), and also at `http://localhost:8088/` (Flask directly) or `http://localhost/` (the `nginx` reverse proxy on port `80`)
 - You can login with admin/admin
 
 :::note
@@ -522,33 +522,6 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.37.0/install
 
 For those interested, you may also try out [avn](https://github.com/nvm-sh/nvm#deeper-shell-integration) to automatically switch to the node version that is required to run Superset frontend.
 
-##### zstd
-
-`npm run dev-server` proxies requests to your local Superset server and rewrites the HTML it returns, so it has to decompress responses sent with `Content-Encoding: zstd`. It does that with [`simple-zstd`](https://www.npmjs.com/package/simple-zstd), which wraps the system `zstd` binary instead of bundling one. That binary has to be on your `PATH`:
-
-```bash
-# macOS
-brew install zstd
-
-# Ubuntu/Debian
-sudo apt install zstd
-
-# openSUSE
-sudo zypper install zstd
-
-# Windows
-choco install zstd
-```
-
-`simple-zstd` looks for the binary when it is first imported, not when a response is decompressed, so a missing `zstd` stops the dev server at startup with:
-
-```
-Error: Can not access zstd! Is it installed?
-    at Object.<anonymous> (.../node_modules/simple-zstd/dist/src/index.js:102:11)
-```
-
-The message names the dependency, but it surfaces from inside `webpack.proxy-config.js` while the webpack config is loading, which reads like a build-tooling failure rather than a missing system package.
-
 #### Install dependencies
 
 Install third-party dependencies listed in `package.json` via:
@@ -613,7 +586,7 @@ To confirm that the change succeeded, run the following command to load the upda
 sudo sysctl -p
 ```
 
-#### Webpack dev server
+#### Rspack dev server
 
 The dev server by default starts at `http://localhost:9000` and proxies the backend requests to `http://localhost:8088`.
 
@@ -626,15 +599,15 @@ So a typical development workflow is the following:
    superset run -p 8088 --with-threads --reload --debugger --debug
    ```
 
-2. in parallel, run the Webpack dev server locally on port `9000`,<br/>
+2. in parallel, run the Rspack dev server locally on port `9000`,<br/>
 
    ```bash
    npm run dev-server
    ```
 
-3. access `http://localhost:9000` (the Webpack server, _not_ Flask) in your web browser. This will use the hot-reloading front-end assets from the Webpack development server while redirecting back-end queries to Flask/Superset: your changes on Superset codebase — either front or back-end — will then be reflected live in the browser.
+3. access `http://localhost:9000` (the Rspack server, _not_ Flask) in your web browser. This will use the hot-reloading front-end assets from the Rspack development server while redirecting back-end queries to Flask/Superset: your changes on Superset codebase — either front or back-end — will then be reflected live in the browser.
 
-It's possible to change the Webpack server settings:
+It's possible to change the Rspack server settings:
 
 ```bash
 # Start the dev server at http://localhost:9000
@@ -644,13 +617,13 @@ npm run dev-server
 npm run dev-server -- --port=9001
 
 # Proxy backend requests to a Flask server running on a non-default port
-npm run dev-server -- --env=--supersetPort=8081
+npm run dev-server -- --env supersetPort=8081
 
 # Proxy to a remote backend but serve local assets
-npm run dev-server -- --env=--superset=https://superset-dev.example.com
+npm run dev-server -- --env superset=https://superset-dev.example.com
 ```
 
-The `--superset=` option is useful in case you want to debug a production issue or have to setup Superset behind a firewall. It allows you to run Flask server in another environment while keep assets building locally for the best developer experience.
+The `--env superset=URL` option is useful in case you want to debug a production issue or have to setup Superset behind a firewall. It allows you to run Flask server in another environment while keep assets building locally for the best developer experience.
 
 #### Other npm commands
 

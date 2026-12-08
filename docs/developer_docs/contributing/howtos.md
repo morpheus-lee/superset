@@ -735,7 +735,7 @@ docker compose up
 
 ### Hot Reloading
 
-**Frontend**: Webpack dev server provides hot module replacement automatically.
+**Frontend**: The Rspack dev server provides hot module replacement automatically.
 
 **Backend**: Use Flask debug mode:
 

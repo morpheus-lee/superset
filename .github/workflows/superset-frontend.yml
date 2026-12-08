@@ -255,7 +255,7 @@ jobs:
           docker run \
           -v ${{ github.workspace }}/superset-frontend/storybook-static:/app/superset-frontend/storybook-static \
           --rm $TAG \
-          bash -c "npm run build-storybook -- --webpack-stats-json"
+          bash -c "npm run build-storybook -- --stats-json"
       - name: Publish to Chromatic
         if: ${{ env.CHROMATIC_PROJECT_TOKEN != '' }}
         uses: chromaui/action@be7717762c5efa8c59c1e51b7ee173ae9968aa73 # v18.15.5
@@ -314,25 +314,16 @@ jobs:
         run: |
           docker load --input docker-image.tar.zst
 
-      # webpack's persistent filesystem cache (superset-frontend/webpack.config.js)
-      # turns a warm production build into ~20s instead of several minutes,
-      # but GH-hosted runners are fresh VMs with nothing carried over between
-      # jobs -- without restoring it explicitly, every single PR would pay
-      # the full cold-build cost. Keyed on the same files webpack's own
-      # `buildDependencies` invalidates on, so a stale cache is never used.
-      # Restore only: this job is PR-only, and a cache saved from a PR is
-      # scoped to that PR, so every PR was storing its own ~340 MB copy and
-      # pushing shared caches out of the repository's cache quota. The
-      # nightly build (frontend-bundle-size-nightly.yml) saves this key on
-      # master, where every PR can read it.
-      - name: Restore webpack build cache
+      # Restore the production Rspack cache populated by the nightly build.
+      # PR jobs share that cache and do not save their own copy.
+      - name: Restore Rspack build cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: superset-frontend/.temp_cache
           key: >-
-            webpack-prod-cache-${{ hashFiles('superset-frontend/package-lock.json',
+            rspack-prod-cache-${{ hashFiles('superset-frontend/package-lock.json',
             'superset-frontend/babel.config.js', 'superset-frontend/tsconfig.json',
-            'superset-frontend/webpack.config.js') }}
+            'superset-frontend/rspack.config.ts', 'superset-frontend/tools/rspackConfig.ts') }}
 
       # Only ever pull the last recorded data point off the cache, keyed by
       # run ID -- `restore-keys` prefix-matches the most recently created

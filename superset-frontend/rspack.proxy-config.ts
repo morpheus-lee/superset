@@ -19,36 +19,20 @@
 import zlib from 'node:zlib';
 import { Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { ZSTDDecompress } from 'simple-zstd';
 
-import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Options } from 'http-proxy-middleware';
 
-const parsedArgs = yargs(hideBin(process.argv)).parse();
-
-const parsedEnvArg = () => {
-  let envArgs = {};
-  if (parsedArgs.env) {
-    envArgs = yargs(parsedArgs.env).argv;
-  }
-  return { ...process.env, ...envArgs };
-};
-const { supersetPort = 8088, superset: supersetUrl = null } = parsedEnvArg();
-const backend = (supersetUrl || `http://localhost:${supersetPort}`).replace(
-  '//+$/',
-  '',
-); // strip ending backslash
-
-let manifest;
-function isHTML(res) {
-  const CONTENT_TYPE_HEADER = 'content-type';
-  const contentType = res.getHeader
-    ? res.getHeader(CONTENT_TYPE_HEADER)
-    : res.headers[CONTENT_TYPE_HEADER];
-  return contentType.includes('text/html');
+export interface AssetManifest {
+  app: string;
+  entrypoints: Record<string, { css: string[]; js: string[] }>;
 }
 
-function toDevHTML(originalHtml) {
+function isHTML(contentType: string | number | string[] | undefined) {
+  return typeof contentType === 'string' && contentType.includes('text/html');
+}
+
+function toDevHTML(originalHtml: string, manifest?: AssetManifest) {
   let html = originalHtml.replace(
     /(<head>\s*<title>)([\s\S]*)(<\/title>)/i,
     '$1[DEV] $2 $3',
@@ -62,8 +46,10 @@ function toDevHTML(originalHtml) {
       /<!-- Bundle (css|js) (.*?) START -->[\s\S]*?<!-- Bundle \1 \2 END -->/gi,
       (match, assetType, bundleName) => {
         if (bundleName in manifest.entrypoints) {
-          return `<!-- DEV bundle: ${bundleName} ${assetType} START -->\n  ${(
-            manifest.entrypoints[bundleName][assetType] || []
+          return `<!-- DEV bundle: ${bundleName} ${assetType} START -->\n  ${(assetType.toLowerCase() ===
+          'css'
+            ? manifest.entrypoints[bundleName].css
+            : manifest.entrypoints[bundleName].js
           )
             .filter(chunkFilePath => {
               if (loaded.has(chunkFilePath)) {
@@ -73,7 +59,7 @@ function toDevHTML(originalHtml) {
               return true;
             })
             .map(chunkFilePath =>
-              assetType === 'css'
+              assetType.toLowerCase() === 'css'
                 ? `<link rel="stylesheet" type="text/css" href="${chunkFilePath}" />`
                 : `<script src="${chunkFilePath}"></script>`,
             )
@@ -88,52 +74,46 @@ function toDevHTML(originalHtml) {
   return html;
 }
 
-function copyHeaders(originalResponse, response) {
-  response.statusCode = originalResponse.statusCode;
-  response.statusMessage = originalResponse.statusMessage;
-  if (response.setHeader) {
-    let keys = Object.keys(originalResponse.headers);
-    if (isHTML(originalResponse)) {
-      keys = keys.filter(
-        key => key !== 'content-encoding' && key !== 'content-length',
-      );
+/** Copy backend headers, adjusting fields affected by HTML rewriting. */
+function copyHeaders(
+  originalResponse: IncomingMessage,
+  response: ServerResponse,
+  backend: string,
+) {
+  response.statusCode = originalResponse.statusCode ?? 502;
+  if (originalResponse.statusMessage !== undefined) {
+    response.statusMessage = originalResponse.statusMessage;
+  }
+  const html = isHTML(originalResponse.headers['content-type']);
+  for (const [key, value] of Object.entries(originalResponse.headers)) {
+    if (
+      value === undefined ||
+      (html && (key === 'content-encoding' || key === 'content-length'))
+    ) {
+      continue;
     }
-    keys.forEach(key => {
-      let value = originalResponse.headers[key];
-      if (key === 'set-cookie') {
-        // remove cookie domain
-        value = Array.isArray(value) ? value : [value];
-        value = value.map(x => x.replace(/Domain=[^;]+?/i, ''));
-      } else if (key === 'location') {
-        // set redirects to use local URL
-        value = (value || '').replace(backend, '');
-      }
+    if (key === 'set-cookie') {
+      const cookies = Array.isArray(value) ? value : [value];
+      response.setHeader(
+        key,
+        cookies.map(cookie => cookie.replace(/Domain=[^;]+?/i, '')),
+      );
+    } else if (key === 'location') {
+      response.setHeader(key, String(value).replace(backend, ''));
+    } else {
       response.setHeader(key, value);
-    });
-  } else {
-    response.headers = originalResponse.headers;
+    }
   }
 }
 
-/**
- * Manipulate HTML server response to replace asset files with
- * local webpack-dev-server build.
- */
-async function processHTML(proxyResponse, response) {
+/** Decode and rewrite HTML to use the assets from the local dev server. */
+async function processHTML(
+  proxyResponse: IncomingMessage,
+  response: ServerResponse,
+  getManifest: () => AssetManifest | undefined,
+) {
   const responseEncoding = proxyResponse.headers['content-encoding'];
   let uncompress;
-  // `simple-zstd`'s decompress stream is backed by a real `zstd -d` child
-  // process, but the stream it hands back doesn't forward `.destroy()` to
-  // that child -- so when `pipeline` below destroys it on an upstream
-  // error, the child is left running with its stdin still open instead of
-  // exiting. Track the underlying process (via the `started` event
-  // `simple-zstd` emits once it's actually spawned) so it can be killed
-  // explicitly; `killZstdChild` covers the race where destruction happens
-  // before that event fires.
-  let zstdChild;
-  let killZstdChild = false;
-
-  // decode GZIP response
   if (responseEncoding === 'gzip') {
     uncompress = zlib.createGunzip();
   } else if (responseEncoding === 'br') {
@@ -141,17 +121,10 @@ async function processHTML(proxyResponse, response) {
   } else if (responseEncoding === 'deflate') {
     uncompress = zlib.createInflate();
   } else if (responseEncoding === 'zstd') {
-    uncompress = ZSTDDecompress();
-    uncompress.once('started', childProcess => {
-      if (killZstdChild) {
-        childProcess.kill();
-      } else {
-        zstdChild = childProcess;
-      }
-    });
+    uncompress = zlib.createZstdDecompress();
   }
 
-  const chunks = [];
+  const chunks: Buffer[] = [];
   const collector = new Writable({
     write(chunk, encoding, callback) {
       chunks.push(chunk);
@@ -159,62 +132,39 @@ async function processHTML(proxyResponse, response) {
     },
   });
 
-  try {
-    // `pipeline` (unlike `.pipe()`) destroys every stream in the chain --
-    // and rejects -- as soon as any one of them errors or closes
-    // prematurely. A proxied backend connection dying mid-response (e.g.
-    // the Flask dev server's reloader restarting on a file save) is
-    // exactly that case: plain `.pipe()` never forwards the upstream
-    // error/close to `uncompress`, so `uncompress` (and, for `zstd`, the
-    // child process backing it) sits waiting for input that will never
-    // arrive, `end`/`error` never fire, and the client-facing response
-    // hangs forever instead of failing fast.
-    await pipeline(
-      ...(uncompress
-        ? [proxyResponse, uncompress, collector]
-        : [proxyResponse, collector]),
-    );
-  } finally {
-    if (zstdChild) {
-      zstdChild.kill();
-    } else {
-      killZstdChild = true;
-    }
-  }
+  // Destroy the decoder if the backend closes before sending the full response.
+  await pipeline(
+    uncompress
+      ? [proxyResponse, uncompress, collector]
+      : [proxyResponse, collector],
+  );
 
-  response.end(toDevHTML(Buffer.concat(chunks).toString()));
+  response.end(toDevHTML(Buffer.concat(chunks).toString(), getManifest()));
 }
 
-export default function getProxyConfig(newManifest) {
-  manifest = newManifest;
+/** Forward application requests to Flask and serve HMR requests locally. */
+export default function getProxyConfig(
+  { url, port = '8088' }: { url?: string; port?: string },
+  getManifest: () => AssetManifest | undefined = () => undefined,
+) {
+  const backend = (url || `http://localhost:${port}`).replace(/\/+$/, '');
   return {
-    pathFilter: path => {
-      // Don't proxy hot update files - webpack-dev-server needs to serve these directly for HMR
-      if (path.includes('.hot-update.')) {
-        return false;
-      }
-      // Don't proxy WebSocket connections for HMR
-      if (path === '/ws') {
-        return false;
-      }
-      return true;
-    },
+    pathFilter: path => !path.includes('.hot-update.') && path !== '/ws',
     target: backend,
-    hostRewrite: true,
     changeOrigin: true,
     cookieDomainRewrite: '', // remove cookie domain
     selfHandleResponse: true, // so that the onProxyRes takes care of sending the response
     on: {
       proxyRes: (proxyResponse, request, response) => {
         try {
-          copyHeaders(proxyResponse, response);
-          if (isHTML(response)) {
+          copyHeaders(proxyResponse, response, backend);
+          if (isHTML(response.getHeader('content-type'))) {
             // For HTML responses, flush headers before processing starts.
             // processHTML awaits pipeline() and calls response.end() once it
             // resolves; the .catch() below handles a stream failure that
             // surfaces after those headers are already sent.
             response.flushHeaders();
-            processHTML(proxyResponse, response).catch(e => {
+            processHTML(proxyResponse, response, getManifest).catch(e => {
               // eslint-disable-next-line no-console
               console.error(`Error requesting ${request.url} from proxy:`, e);
               if (!response.writableEnded) {
@@ -232,7 +182,10 @@ export default function getProxyConfig(newManifest) {
               response.flushHeaders();
               proxyResponse.on('data', chunk => {
                 response.write(chunk);
-                if (response.flush) {
+                if (
+                  'flush' in response &&
+                  typeof response.flush === 'function'
+                ) {
                   response.flush();
                 }
               });
@@ -266,9 +219,9 @@ export default function getProxyConfig(newManifest) {
             response.setHeader('content-type', 'text/plain');
           }
           response.write(`Error requesting ${request.url} from proxy:\n\n`);
-          response.end(e.stack);
+          response.end(e instanceof Error ? e.stack : String(e));
         }
       },
     },
-  };
+  } satisfies Options;
 }

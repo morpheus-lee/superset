@@ -24,7 +24,7 @@
  * Build packages/plugins filtered by globs.
  *
  * `--skip-lib` skips the CommonJS Babel pass (lib/), which only the npm
- * publish needs: webpack and Jest resolve the workspaces from src/. The
+ * publish needs: Rspack and Jest resolve the workspaces from src/. The
  * production esm/ Babel pass and `tsc --build` (the .d.ts output the root
  * type check depends on) still run, so Babel config breaks surface pre-merge.
  */

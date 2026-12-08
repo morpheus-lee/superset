@@ -168,16 +168,16 @@ jobs:
           cache: "npm"
           cache-dependency-path: "superset-frontend/package-lock.json"
       # The instrumented production assets, keyed on the frontend sources and
-      # lockfile. `build-instrumented-assets` skips the webpack build when the
+      # lockfile. `build-instrumented-assets` skips the Rspack build when the
       # manifest is already there. (The cached-dependencies helpers that used
       # to cache these call a retired cache API and never saved anything, so
       # every Playwright job was rebuilding.)
       - name: Restore instrumented assets
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          # webpack writes the service worker one level up from the assets
+          # Rspack writes the service worker one level up from the assets
           # directory (see the `../service-worker.js` filename rule in
-          # webpack.config.js), and the GAQ tests assert on console errors,
+          # rspack.config.ts), and the GAQ tests assert on console errors,
           # so it has to travel with the assets.
           path: |
             superset/static/assets
@@ -476,16 +476,16 @@ jobs:
           cache: "npm"
           cache-dependency-path: "superset-frontend/package-lock.json"
       # The instrumented production assets, keyed on the frontend sources and
-      # lockfile. `build-instrumented-assets` skips the webpack build when the
+      # lockfile. `build-instrumented-assets` skips the Rspack build when the
       # manifest is already there. (The cached-dependencies helpers that used
       # to cache these call a retired cache API and never saved anything, so
       # every Playwright job was rebuilding.)
       - name: Restore instrumented assets
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          # webpack writes the service worker one level up from the assets
+          # Rspack writes the service worker one level up from the assets
           # directory (see the `../service-worker.js` filename rule in
-          # webpack.config.js), and the GAQ tests assert on console errors,
+          # rspack.config.ts), and the GAQ tests assert on console errors,
           # so it has to travel with the assets.
           path: |
             superset/static/assets

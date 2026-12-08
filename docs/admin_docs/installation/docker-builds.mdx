@@ -197,8 +197,8 @@ came out of, credit to the community for working it out.
   step ignores its exit code, so a `.po` file with a compile error won't fail the build;
   check the build logs for `pybabel` warnings if a locale's backend strings aren't showing up.
 - `DEV_MODE`: whether to skip the frontend build, this is used by our `docker-compose` dev setup
-  where we mount the local volume and build using `webpack` in `--watch` mode, meaning as you
-  alter the code in the local file system, webpack, from within a docker image used for this
+  where we mount the local volume and build using Rspack in `--watch` mode, meaning as you
+  alter the code in the local file system, Rspack, from within a docker image used for this
   purpose, will constantly rebuild the frontend as you go. This ARG enables the initial
   `docker-compose` build to take much less time and resources
 - `INCLUDE_CHROMIUM`: whether to include chromium in the backend build so that it can be

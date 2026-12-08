@@ -17,22 +17,20 @@
  * under the License.
  */
 
-// Service Worker types (declared locally to avoid polluting global scope)
-declare const self: {
+// This file runs as a classic script in a service worker global scope.
+const serviceWorker = self as {
   skipWaiting(): Promise<void>;
   clients: { claim(): Promise<void> };
   addEventListener(
     type: 'install' | 'activate',
     listener: (event: { waitUntil(promise: Promise<unknown>): void }) => void,
   ): void;
-};
+} & typeof self;
 
-self.addEventListener('install', event => {
-  event.waitUntil(self.skipWaiting());
+serviceWorker.addEventListener('install', event => {
+  event.waitUntil(serviceWorker.skipWaiting());
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+serviceWorker.addEventListener('activate', event => {
+  event.waitUntil(serviceWorker.clients.claim());
 });
-
-export {};

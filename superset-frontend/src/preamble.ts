@@ -76,7 +76,7 @@ export default function initPreamble(): Promise<void> {
 
     // Initialize feature flags before the first await below. Not every
     // entry point awaits initPreamble() before importing plugins (see
-    // webpack.config.js's addPreamble()), and plugin modules can call
+    // rspack.config.ts's addPreamble()), and plugin modules can call
     // isFeatureEnabled() during import, which would see stale/missing
     // flags if this ran after the language-pack fetch instead. See #37310.
     initFeatureFlags(bootstrapData.common.feature_flags);
@@ -163,7 +163,7 @@ export default function initPreamble(): Promise<void> {
   return initPromise;
 }
 
-// This module is prepended to multiple webpack entrypoints (see `webpack.config.js`).
+// This module is prepended to multiple Rspack entrypoints (see `rspack.config.ts`).
 // Kick off initialization eagerly, while still allowing entrypoints to `await` it
 // before rendering when needed (e.g. the login page).
 initPreamble().catch(err => {

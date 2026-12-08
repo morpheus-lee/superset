@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { StoryFn, Meta } from '@storybook/react-webpack5';
+import { StoryFn, Meta } from 'storybook-react-rsbuild';
 import BooleanCell from '.';
 
 export default {

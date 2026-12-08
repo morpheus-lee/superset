@@ -92,7 +92,7 @@ like to try out Superset without making any code changes follow the steps docume
 
 :::tip
 By default, we mount the local superset-frontend folder here and run `npm install` as well
-as `npm run dev` which triggers webpack to compile/bundle the frontend code. Depending
+as `npm run dev` which uses Rspack to compile/bundle the frontend code. Depending
 on your local setup, especially if you have less than 16GB of memory, it may be very slow to
 perform those operations. In this case, we recommend you set the env var
 `BUILD_SUPERSET_FRONTEND_IN_DOCKER` to `false`, and to run this locally instead in a terminal.
@@ -125,7 +125,7 @@ This configuration includes:
 
 - PostgreSQL database (internal network only)
 - Superset application server
-- Frontend development server with webpack hot reloading
+- Frontend development server with Rspack hot reloading
 - In-memory caching (no Redis)
 - Isolated volumes and networks per instance
 

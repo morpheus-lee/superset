@@ -17,7 +17,7 @@
  * under the License.
  */
 import { action } from 'storybook/actions';
-import { Meta, StoryFn } from '@storybook/react-webpack5';
+import { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { CachedLabel } from '.';
 import type { CacheLabelProps } from './types';
 

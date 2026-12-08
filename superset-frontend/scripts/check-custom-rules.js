@@ -800,7 +800,7 @@ const TEST_FILE_PATTERN = /\.(test|spec)\.(ts|tsx|js|jsx)$/;
  * Enforce the TypeScript-only frontend convention: no `.js`/`.jsx` files may be
  * added under the application source trees (including test files). Build
  * artifacts and root-level config files (e.g. `.storybook/preview.jsx`,
- * `webpack.config.js`) live outside these trees and are intentionally allowed.
+ * `rspack.config.ts`) live outside these trees and are intentionally allowed.
  *
  * @param {string[]} candidateFiles paths relative to `superset-frontend/`
  */

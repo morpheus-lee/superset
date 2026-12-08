@@ -37,12 +37,12 @@ if [ "$BUILD_SUPERSET_FRONTEND_IN_DOCKER" = "true" ]; then
     echo "Running \"npm ci\""
     npm ci
 
-    echo "Start webpack dev server"
-    # start the webpack dev server, serving dynamically at http://localhost:9000
+    echo "Start Rspack dev server"
+    # start the Rspack dev server, serving dynamically at http://localhost:9000
     # it proxies to the backend served at http://localhost:8088
     npm run dev-server
 
 else
     echo "Skipping frontend build steps - YOU NEED TO RUN IT MANUALLY ON THE HOST!"
-    echo "https://superset.apache.org/docs/contributing/development/#webpack-dev-server"
+    echo "https://superset.apache.org/docs/contributing/development/#rspack-dev-server"
 fi

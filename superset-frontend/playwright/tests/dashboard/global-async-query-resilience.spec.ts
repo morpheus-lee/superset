@@ -523,7 +523,7 @@ testWithAssets(
 // navigating away mid-load.
 const BENIGN_CONSOLE_NOISE = [
   /WebSocket connection to 'ws:\/\/.*\/ws' failed/,
-  /\[webpack-dev-server\]/,
+  /\[rspack-dev-server\]/,
   /Warning: \[antd:/,
   /Warning: Each child in a list should have a unique "key" prop/,
 ];

@@ -17,7 +17,7 @@
  * permissions and limitations under the License.
  */
 
-// Reduces a webpack `--json` stats file down to the handful of headline
+// Reduces a Rspack `--json` stats file down to the handful of headline
 // numbers worth tracking over time, in the flat array format
 // benchmark-action/github-action-benchmark expects for its
 // "customSmallerIsBetter" tool. The full stats file also includes a
@@ -51,7 +51,7 @@ function main() {
   if (!entrypoints) {
     console.error(
       'stats.json has no `entrypoints` key -- was it built with ' +
-        '`BUNDLE_SIZE_STATS=true` set? Without it, webpack.config.js uses ' +
+        '`BUNDLE_SIZE_STATS=true` set? Without it, rspack.config.ts uses ' +
         '`stats: "minimal"`, which omits `entrypoints`.',
     );
     process.exit(1);
