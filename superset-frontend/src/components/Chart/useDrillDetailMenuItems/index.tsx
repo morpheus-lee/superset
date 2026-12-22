@@ -129,12 +129,13 @@ export const useDrillDetailMenuItems = ({
   );
 
   const openModal = useCallback(
-    (filters: BinaryQueryObjectFilterClause[], event: MouseEvent) => {
-      onClick(event);
-      onSelection();
-      setFilters(filters);
-      setShowModal(true);
-    },
+    (drillFilters: BinaryQueryObjectFilterClause[]) =>
+      ({ domEvent }: { domEvent: MouseEvent }) => {
+        onClick(domEvent);
+        onSelection();
+        setFilters(drillFilters);
+        setShowModal(true);
+      },
     [onClick, onSelection, setFilters, setShowModal],
   );
 
@@ -206,7 +207,7 @@ export const useDrillDetailMenuItems = ({
       }
     : {
         key: 'drill-to-detail',
-        onClick: openModal.bind(null, []),
+        onClick: openModal([]),
         label: DRILL_TO_DETAIL,
       };
 
@@ -243,7 +244,7 @@ export const useDrillDetailMenuItems = ({
                 : filter.formattedVal;
               return {
                 key: `drill-detail-filter-${i}`,
-                onClick: openModal.bind(null, [filter]),
+                onClick: openModal([filter]),
                 label: (
                   <div
                     css={css`
@@ -273,7 +274,7 @@ export const useDrillDetailMenuItems = ({
               ? [
                   {
                     key: 'drill-detail-filter-all',
-                    onClick: openModal.bind(null, filters),
+                    onClick: openModal(filters),
                     label: (
                       <div
                         aria-label={`${DRILL_TO_DETAIL_BY} ${t('all')}`}

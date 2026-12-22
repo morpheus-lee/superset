@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useCallback, type ReactNode } from 'react';
 import { useTheme } from '@apache-superset/core/theme';
 import { List, type ListItemProps } from '@superset-ui/core/components';
 
@@ -25,10 +25,23 @@ export interface CustomListItemProps extends ListItemProps {
   children?: ReactNode;
 }
 
-const CustomListItem = forwardRef<HTMLDivElement, CustomListItemProps>(
+/** A row for a non-grid list. */
+const CustomListItem = forwardRef<HTMLLIElement, CustomListItemProps>(
   function CustomListItem(props, ref) {
     const { selectable, children, ...rest } = props;
     const theme = useTheme();
+    // Ant Design types the ref as a div, but renders an li in non-grid lists.
+    const setItemRef = useCallback(
+      (node: HTMLElement | null) => {
+        const row = node instanceof HTMLLIElement ? node : null;
+        if (typeof ref === 'function') {
+          ref(row);
+        } else if (ref) {
+          ref.current = row;
+        }
+      },
+      [ref],
+    );
     const css: Record<
       string,
       Record<string, Record<string, number> | string>
@@ -53,7 +66,7 @@ const CustomListItem = forwardRef<HTMLDivElement, CustomListItemProps>(
     }
 
     return (
-      <List.Item ref={ref} {...rest} css={css}>
+      <List.Item ref={setItemRef} {...rest} css={css}>
         {children}
       </List.Item>
     );

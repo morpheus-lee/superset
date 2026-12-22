@@ -84,7 +84,7 @@
     "test-storybook": "test-storybook",
     "test-storybook:ci": "concurrently --kill-others --success first --names \"SB,TEST\" --prefix-colors \"magenta,blue\" \"python3 -m http.server 6006 --directory storybook-static\" \"npx wait-on tcp:127.0.0.1:6006 && npm run test-storybook -- --maxWorkers=2\"",
     "tdd": "cross-env NODE_ENV=test NODE_OPTIONS=\"--max-old-space-size=8192\" jest --watch",
-    "test": "cross-env NODE_ENV=test NODE_OPTIONS=\"--max-old-space-size=8192\" jest --max-workers=80% --silent",
+    "test": "cross-env NODE_ENV=test NODE_OPTIONS=\"--max-old-space-size=4096\" jest --max-workers=40% --silent",
     "test-loud": "cross-env NODE_ENV=test NODE_OPTIONS=\"--max-old-space-size=8192\" jest --max-workers=80%",
     "type": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192\" tsc --noEmit",
     "update-maps": "cd plugins/plugin-chart-country-map/scripts && jupyter nbconvert --to notebook --execute --inplace --allow-errors --ExecutePreprocessor.timeout=1200 'Country Map GeoJSON Generator.ipynb'",
@@ -155,6 +155,7 @@
     "@visx/scale": "^4.0.0",
     "@visx/tooltip": "^4.0.0",
     "@visx/xychart": "^4.0.0",
+    "ace-builds": "^1.41.0",
     "ag-grid-community": "36.1.0",
     "ag-grid-react": "36.1.0",
     "antd": "^6.6.2",
@@ -176,6 +177,7 @@
     "geostyler-style": "11.0.2",
     "geostyler-wfs-parser": "^3.0.1",
     "google-auth-library": "^11.0.2",
+    "handlebars": "^4.7.10",
     "immer": "^11.1.18",
     "interweave": "^13.1.1",
     "jquery": "^4.0.0",
@@ -196,6 +198,7 @@
     "query-string": "9.5.1",
     "re-resizable": "^6.11.2",
     "react": "^18.3.0",
+    "react-ace": "^10.1.0",
     "react-arborist": "^3.16.0",
     "react-checkbox-tree": "^1.8.0",
     "react-diff-viewer-continued": "^4.4.0",
@@ -302,6 +305,7 @@
     "cheerio": "1.2.0",
     "concurrently": "^10.0.5",
     "copy-webpack-plugin": "^14.0.0",
+    "core-js": "^3.38.1",
     "cross-env": "^10.1.0",
     "css-loader": "^7.1.5",
     "eslint": "^10.9.1",
@@ -340,6 +344,7 @@
     "react-refresh": "^0.18.0",
     "react-resizable": "^4.0.2",
     "redux-mock-store": "^1.5.4",
+    "regenerator-runtime": "^0.14.1",
     "source-map": "^0.8.0",
     "source-map-support": "^0.5.21",
     "speed-measure-webpack-plugin": "^1.6.0",
@@ -360,13 +365,6 @@
     "webpack-manifest-plugin": "^6.0.1",
     "webpack-sources": "^3.5.1",
     "webpack-visualizer-plugin2": "^2.0.0"
-  },
-  "peerDependencies": {
-    "ace-builds": "^1.41.0",
-    "core-js": "^3.38.1",
-    "handlebars": "^4.7.10",
-    "react-ace": "^10.1.0",
-    "regenerator-runtime": "^0.14.1"
   },
   "overrides": {
     "@babel/eslint-parser": {

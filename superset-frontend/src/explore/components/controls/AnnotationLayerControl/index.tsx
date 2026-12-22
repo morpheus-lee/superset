@@ -28,6 +28,7 @@ import {
 import { SupersetTheme, useTheme } from '@apache-superset/core/theme';
 import {
   AsyncEsmComponent,
+  Button,
   List,
   InfoTooltip,
 } from '@superset-ui/core/components';
@@ -235,53 +236,67 @@ function AnnotationLayerControl({
     [addedAnnotationIndex, value],
   );
 
-  const annotations = value.map((anno, i) => (
-    <ControlPopover
-      key={i}
-      trigger="click"
-      title={t('Edit annotation layer')}
-      css={thm => ({
-        '&:hover': {
-          cursor: 'pointer',
-          backgroundColor: thm.colorFillContentHover,
-        },
-      })}
-      content={renderPopover(i, anno, annotationError[anno.name])}
-      open={popoverVisible[i]}
-      onOpenChange={visible => handleVisibleChange(visible, i)}
-    >
-      <CustomListItem selectable>
-        <span>{anno.name}</span>
-        <span style={{ float: 'right' }}>{renderInfo(anno)}</span>
-      </CustomListItem>
-    </ControlPopover>
-  ));
-
-  const addLayerPopoverKey = 'add';
+  const rows = [
+    ...value.map((annotation, index) => ({ annotation, key: index })),
+    { annotation: null, key: 'add' },
+  ];
 
   return (
     <div>
-      <List bordered css={thm => ({ borderRadius: thm.borderRadius })}>
-        {annotations}
-        <ControlPopover
-          trigger="click"
-          content={renderPopover(addLayerPopoverKey, addedAnnotation, '')}
-          title={t('Add annotation layer')}
-          open={popoverVisible[addLayerPopoverKey]}
-          destroyOnHidden
-          onOpenChange={visible =>
-            handleVisibleChange(visible, addLayerPopoverKey)
-          }
-        >
-          <CustomListItem selectable>
-            <Icons.PlusOutlined
-              iconSize="m"
-              data-test="add-annotation-layer-button"
-            />
-            {t('Add annotation layer')}
-          </CustomListItem>
-        </ControlPopover>
-      </List>
+      <List
+        bordered
+        dataSource={rows}
+        css={thm => ({ borderRadius: thm.borderRadius })}
+        renderItem={({ annotation, key }) => {
+          const title = annotation
+            ? t('Edit annotation layer')
+            : t('Add annotation layer');
+          const isOpen = !!popoverVisible[key];
+
+          return (
+            <CustomListItem selectable style={{ padding: 0 }}>
+              <ControlPopover
+                trigger="click"
+                title={title}
+                content={renderPopover(
+                  key,
+                  annotation ?? addedAnnotation,
+                  annotation ? annotationError[annotation.name] : '',
+                )}
+                open={isOpen}
+                destroyOnHidden={!annotation}
+                onOpenChange={visible => handleVisibleChange(visible, key)}
+              >
+                <Button
+                  type="text"
+                  block
+                  aria-expanded={isOpen}
+                  data-test={
+                    annotation ? undefined : 'add-annotation-layer-button'
+                  }
+                  icon={
+                    annotation ? undefined : (
+                      <Icons.PlusOutlined aria-hidden iconSize="m" />
+                    )
+                  }
+                  showMarginRight={false}
+                  css={(thm: SupersetTheme) => ({
+                    justifyContent: annotation ? 'space-between' : 'flex-start',
+                    height: 'auto',
+                    minHeight: thm.controlHeight,
+                    padding: `${thm.paddingSM}px ${thm.paddingLG}px`,
+                    textAlign: 'start',
+                    whiteSpace: 'normal',
+                  })}
+                >
+                  <span>{annotation ? annotation.name : title}</span>
+                  {annotation && renderInfo(annotation)}
+                </Button>
+              </ControlPopover>
+            </CustomListItem>
+          );
+        }}
+      />
     </div>
   );
 }

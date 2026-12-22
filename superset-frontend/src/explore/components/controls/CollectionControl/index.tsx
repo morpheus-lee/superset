@@ -124,18 +124,15 @@ function SortableItem({
         paddingInline: theme.sizeUnit * 6,
       })}
     >
-      <span ref={setActivatorNodeRef} css={{ display: 'inline-flex' }}>
-        <Button
-          type="text"
-          aria-label={t('Drag to reorder')}
-          icon={<DragHandle />}
-          css={{
-            cursor: 'ns-resize',
-          }}
-          {...attributes}
-          {...listeners}
-        />
-      </span>
+      <Button
+        ref={setActivatorNodeRef}
+        type="text"
+        aria-label={t('Drag to reorder')}
+        icon={<DragHandle />}
+        css={{ cursor: 'ns-resize' }}
+        {...attributes}
+        {...listeners}
+      />
       <div
         css={(theme: SupersetTheme) => ({
           flex: 1,
@@ -310,22 +307,22 @@ function CollectionControl({
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <List
             bordered
+            dataSource={itemIds}
+            rowKey={id => id}
             css={(theme: SupersetTheme) => ({
               borderRadius: theme.borderRadius,
             })}
-          >
-            {value.map((item, i) => (
+            renderItem={(id, i) => (
               <SortableItem
-                key={itemIds[i]}
-                id={itemIds[i]}
+                id={id}
                 index={i}
-                item={item}
+                item={value[i]}
                 controlProps={controlProps}
                 onChangeItem={onChangeItem}
                 onRemoveItem={onRemoveItem}
               />
-            ))}
-          </List>
+            )}
+          />
         </SortableContext>
       </DndContext>
     );

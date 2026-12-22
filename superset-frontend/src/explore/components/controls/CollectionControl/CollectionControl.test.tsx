@@ -16,7 +16,13 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { render, screen, userEvent } from 'spec/helpers/testing-library';
+import {
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  within,
+} from 'spec/helpers/testing-library';
 import CollectionControl from '.';
 
 jest.mock('@superset-ui/chart-controls', () => ({
@@ -89,6 +95,18 @@ test('Should render', async () => {
   expect(await screen.findByTestId('CollectionControl')).toBeInTheDocument();
 });
 
+test('renders the sortable rows as children of a native list', () => {
+  render(<CollectionControl {...createProps()} />);
+
+  const list = screen.getByRole('list');
+  const row = within(list).getByRole('listitem');
+  expect(list.tagName).toBe('UL');
+  expect(row.parentElement).toBe(list);
+  expect(
+    within(row).getByRole('button', { name: 'Drag to reorder' }),
+  ).toBeVisible();
+});
+
 test('Should show the button with the label', async () => {
   const props = createProps();
   render(<CollectionControl {...props} />);
@@ -140,6 +158,17 @@ test('Drag activator exposes aria-label="Drag to reorder"', async () => {
   const dragActivator = await screen.findByLabelText('Drag to reorder');
   expect(dragActivator).toHaveAttribute('aria-label', 'Drag to reorder');
   expect(dragActivator.tagName).toBe('BUTTON');
+});
+
+test('starts a keyboard drag from the focused reorder button', () => {
+  const props = createProps();
+  render(<CollectionControl {...props} />);
+  const handle = screen.getByRole('button', { name: 'Drag to reorder' });
+
+  handle.focus();
+  fireEvent.keyDown(handle, { key: ' ', code: 'Space' });
+
+  expect(handle).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Should call Control component', async () => {
